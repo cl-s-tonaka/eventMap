@@ -37,5 +37,18 @@
     "likeCount": 5,
     "createdAt": "2025-12-10T09:00:00Z",
     "updatedAt": "2025-12-10T09:00:00Z"
+  },
+  {
+    "id": "4",
+    "prefCode": "JP01",
+    "title": "札幌雪まつり",
+    "place": "大通公園",
+    "eventPeriod": "2026-02-05~2026-02-11",
+    "description": "北海道の冬の風物詩。雪像やイベント多数。",
+    "image": "",
+    "url": "https://www.snowfes.com/",
+    "likeCount": 0,
+    "createdAt": "2025-12-22T09:00:00Z",
+    "updatedAt": "2025-12-22T09:00:00Z"
   }
 ]

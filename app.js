@@ -38,6 +38,7 @@ function renderMap() {
 }
 
 // 都道府県画面描画
+
 async function renderPref(prefCode) {
   const prefName = CODE_TO_PREF[prefCode] || prefCode;
   document.getElementById('main').innerHTML = `
@@ -45,6 +46,7 @@ async function renderPref(prefCode) {
     <h2>${prefName}（${prefCode}）のビラ一覧</h2>
     <div id="flyer-list">読み込み中...</div>
     <button id="addBtn">ビラを登録</button>
+    <div id="flyer-form" style="display:none;margin:20px 0;"></div>
   `;
   document.getElementById('backBtn').onclick = () => { location.hash = ''; };
 
@@ -63,19 +65,97 @@ async function renderPref(prefCode) {
   const flyerList = document.getElementById('flyer-list');
   if (flyers.length === 0) {
     flyerList.innerHTML = 'ビラはまだありません。';
-    return;
+  } else {
+    flyerList.innerHTML = `<table border="1" style="width:100%;max-width:600px;text-align:center;">
+      <tr><th>順位</th><th>タイトル</th><th>いいね</th><th>作成日時</th></tr>
+      ${flyers.map((f, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${f.title}</td>
+          <td>
+            <span id="like-count-${f.id}">${f.likeCount}</span>
+            <button class="like-btn" data-id="${f.id}" style="margin-left:8px;">👍いいね</button>
+          </td>
+          <td>${new Date(f.createdAt).toLocaleString('ja-JP')}</td>
+        </tr>
+      `).join('')}
+    </table>`;
+    // Likeボタンイベント
+    flyerList.querySelectorAll('.like-btn').forEach(btn => {
+      btn.onclick = async () => {
+        btn.disabled = true;
+        const flyerId = btn.getAttribute('data-id');
+        try {
+          const res = await fetch('http://localhost:3000/api/flyers/like', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: flyerId })
+          });
+          if (res.ok) {
+            const updated = await res.json();
+            document.getElementById(`like-count-${flyerId}`).textContent = updated.likeCount;
+            btn.disabled = false;
+          } else {
+            btn.textContent = 'エラー';
+          }
+        } catch {
+          btn.textContent = 'APIエラー';
+        }
+      };
+    });
   }
-  flyerList.innerHTML = `<table border="1" style="width:100%;max-width:600px;text-align:center;">
-    <tr><th>順位</th><th>タイトル</th><th>いいね</th><th>作成日時</th></tr>
-    ${flyers.map((f, i) => `
-      <tr>
-        <td>${i + 1}</td>
-        <td>${f.title}</td>
-        <td>${f.likeCount}</td>
-        <td>${new Date(f.createdAt).toLocaleString('ja-JP')}</td>
-      </tr>
-    `).join('')}
-  </table>`;
+
+  // 登録ボタンでフォーム表示
+  document.getElementById('addBtn').onclick = () => {
+    const form = document.getElementById('flyer-form');
+    form.style.display = 'block';
+    form.innerHTML = `
+      <h3>新規ビラ登録</h3>
+      <form id="regForm">
+        <input type="hidden" name="prefCode" value="${prefCode}">
+        <div>タイトル（必須）<br><input name="title" required></div>
+        <div>場所<br><input name="place"></div>
+        <div>イベント期間<br><input name="eventPeriod"></div>
+        <div>説明<br><textarea name="description"></textarea></div>
+        <div>画像URL<br><input name="image"></div>
+        <div>参考URL<br><input name="url"></div>
+        <button type="submit">登録</button>
+      </form>
+    `;
+    document.getElementById('regForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const flyer = {
+        id: Date.now().toString(),
+        prefCode: fd.get('prefCode'),
+        title: fd.get('title'),
+        place: fd.get('place'),
+        eventPeriod: fd.get('eventPeriod'),
+        description: fd.get('description'),
+        image: fd.get('image'),
+        url: fd.get('url'),
+        likeCount: 0,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+      };
+      // API送信
+      try {
+        const res = await fetch('http://localhost:3000/api/flyers', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(flyer)
+        });
+        if (res.ok) {
+          form.innerHTML = '登録しました。';
+          setTimeout(() => renderPref(prefCode), 1000);
+        } else {
+          form.innerHTML = '登録失敗';
+        }
+      } catch {
+        form.innerHTML = 'APIエラー';
+      }
+    };
+  };
 }
 
 function router() {
